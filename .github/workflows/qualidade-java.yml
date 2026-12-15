@@ -35,16 +35,16 @@ jobs:
       # ==================================================
 
       - name: Baixar o código do repositório
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
           persist-credentials: false
 
       - name: Validar integridade do Gradle Wrapper
-        uses: gradle/actions/wrapper-validation@v6
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
 
       - name: Configurar Java 17 e cache Gradle
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: "17"
@@ -98,7 +98,7 @@ jobs:
 
       - name: Publicar relatórios JUnit
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: relatorios-junit
           path: |
@@ -109,7 +109,7 @@ jobs:
 
       - name: Publicar relatórios JaCoCo
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: relatorios-jacoco
           path: build/reports/jacoco/test/
@@ -118,7 +118,7 @@ jobs:
 
       - name: Publicar Allure Results
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: allure-results
           path: build/allure-results/
@@ -127,7 +127,7 @@ jobs:
 
       - name: Publicar Allure Report
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: allure-report
           path: build/reports/allure-report/allureReport/
@@ -136,7 +136,7 @@ jobs:
 
       - name: Publicar evidências de falhas
         if: ${{ !cancelled() && hashFiles('build/evidencias/screenshots/**') != '' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: evidencias-falhas
           path: build/evidencias/screenshots/
@@ -145,7 +145,7 @@ jobs:
 
       - name: Publicar relatório de problemas Gradle
         if: ${{ !cancelled() && hashFiles('build/reports/problems/**') != '' }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: problemas-gradle
           path: build/reports/problems/

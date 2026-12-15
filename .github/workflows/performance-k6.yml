@@ -1,8 +1,6 @@
 name: Testes de Performance - k6
 
 on:
-  push:
-    branches: [ feature/web-api-integration ]
   workflow_dispatch:
     inputs:
       cenario:
@@ -46,22 +44,22 @@ jobs:
       # ==================================================
 
       - name: Baixar o código do repositório
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
       - name: Validar integridade do Gradle Wrapper
-        uses: gradle/actions/wrapper-validation@v6
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
 
       - name: Configurar Java 17 e cache Gradle
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           distribution: temurin
           java-version: "17"
           cache: gradle
 
       - name: Instalar k6
-        uses: grafana/setup-k6-action@v1
+        uses: grafana/setup-k6-action@c47136d33d365efbeb9ae7266908b5dcf98cdece # v1
         with:
           k6-version: "2.4.0"
 
@@ -228,7 +226,7 @@ jobs:
 
       - name: Publicar relatórios de performance
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: relatorios-performance-k6
           path: build/reports/k6/
