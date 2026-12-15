@@ -1,4 +1,4 @@
-package credito;
+package credito.tests.web;
 
 import credito.factory.DriverFactory;
 
