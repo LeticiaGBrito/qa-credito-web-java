@@ -1,9 +1,30 @@
+// Carregamento do SonarQube exclusivamente fora do GitHub Actions.
+buildscript {
+    if (System.getenv('GITHUB_ACTIONS') != 'true') {
+        repositories {
+            gradlePluginPortal()
+        }
+
+        dependencies {
+            classpath 'org.sonarqube:org.sonarqube.gradle.plugin:7.5.0.8588'
+        }
+    }
+}
+
 plugins {
     id 'java'
     id 'application'
     id 'jacoco'
     id 'io.qameta.allure' version '3.1.0'
-    id 'org.sonarqube' version '7.5.0.8588'
+}
+
+// Identificação do ambiente de execução.
+def ambienteGitHubActions =
+        System.getenv('GITHUB_ACTIONS') == 'true'
+
+// Aplicação condicional do plugin SonarQube.
+if (!ambienteGitHubActions) {
+    apply plugin: 'org.sonarqube'
 }
 
 group = 'br.com.leticia.qa'
@@ -180,35 +201,39 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 // Configuração da análise de qualidade com SonarQube.
-sonar {
-    properties {
-        property 'sonar.projectKey', 'qa-credito-web-java'
-        property 'sonar.projectName', 'QA Crédito Web Java'
-        property 'sonar.sourceEncoding', 'UTF-8'
+// Executada exclusivamente fora do GitHub Actions.
+if (!ambienteGitHubActions) {
 
-        // Escopo do código-fonte e configurações do projeto.
-        property 'sonar.sources', [
-                'src/main',
-                '.github/workflows',
-                'scripts',
-                'Dockerfile',
-                'build.gradle',
-                'settings.gradle'
-        ].join(',')
+    sonar {
+        properties {
+            property 'sonar.projectKey', 'qa-credito-web-java'
+            property 'sonar.projectName', 'QA Crédito Web Java'
+            property 'sonar.sourceEncoding', 'UTF-8'
 
-        // Escopo dos testes automatizados e de performance.
-        property 'sonar.tests', [
-                'src/test',
-                'performance/k6'
-        ].join(',')
+            // Escopo do código-fonte e configurações do projeto.
+            property 'sonar.sources', [
+                    'src/main',
+                    '.github/workflows',
+                    'scripts',
+                    'Dockerfile',
+                    'build.gradle',
+                    'settings.gradle'
+            ].join(',')
 
-        // Relatório de cobertura gerado pelo JaCoCo.
-        property 'sonar.coverage.jacoco.xmlReportPaths',
-                'build/reports/jacoco/test/jacocoTestReport.xml'
+            // Escopo dos testes automatizados e de performance.
+            property 'sonar.tests', [
+                    'src/test',
+                    'performance/k6'
+            ].join(',')
+
+            // Relatório de cobertura gerado pelo JaCoCo.
+            property 'sonar.coverage.jacoco.xmlReportPaths',
+                    'build/reports/jacoco/test/jacocoTestReport.xml'
+        }
     }
-}
 
-// Garante a geração do relatório de cobertura antes da análise do SonarQube.
-tasks.named('sonar') {
-    dependsOn tasks.named('jacocoTestReport')
+    // Garante a geração do relatório de cobertura antes da análise.
+    tasks.named('sonar') {
+        dependsOn tasks.named('jacocoTestReport')
+    }
 }
