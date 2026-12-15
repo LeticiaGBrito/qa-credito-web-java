@@ -1,0 +1,236 @@
+name: Testes de Performance - k6
+
+on:
+  push:
+    branches: [ feature/web-api-integration ]
+  workflow_dispatch:
+    inputs:
+      cenario:
+        description: "Selecione o cenário de performance"
+        required: true
+        type: choice
+        default: smoke
+        options:
+          - smoke
+          - load
+          - stress
+          - spike
+          - soak
+          - all
+
+permissions:
+  contents: read
+
+jobs:
+  performance:
+    name: Testes de Performance - Java e k6
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    env:
+      HOST: "127.0.0.1"
+      PORT: "8080"
+      BASE_URL: "http://127.0.0.1:8080"
+      REQUEST_TIMEOUT: "30s"
+      CENARIO: ${{ inputs.cenario || 'smoke' }}
+
+      K6_WEB_DASHBOARD: "true"
+      K6_WEB_DASHBOARD_PORT: "-1"
+      K6_WEB_DASHBOARD_PERIOD: "1s"
+      GERAR_RELATORIO_HTML: "true"
+
+    steps:
+
+      # ==================================================
+      # PREPARACAO DO AMBIENTE
+      # ==================================================
+
+      - name: Baixar o código do repositório
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Validar integridade do Gradle Wrapper
+        uses: gradle/actions/wrapper-validation@v6
+
+      - name: Configurar Java 17 e cache Gradle
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Instalar k6
+        uses: grafana/setup-k6-action@v1
+        with:
+          k6-version: "2.4.0"
+
+      - name: Permitir execução do Gradle Wrapper
+        run: chmod +x gradlew
+
+      - name: Conferir ambiente de execução
+        run: |
+          java -version
+          ./gradlew --version
+          k6 version
+
+          echo "Cenário selecionado: $CENARIO"
+          echo "Base URL: $BASE_URL"
+
+      # ==================================================
+      # COMPILACAO DA APLICACAO
+      # ==================================================
+
+      - name: Gerar distribuição da aplicação
+        run: ./gradlew --no-daemon --console=plain installDist
+
+      # ==================================================
+      # EXECUCAO DOS TESTES DE PERFORMANCE
+      # ==================================================
+
+      - name: Iniciar aplicação e executar cenários k6
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          RELATORIOS="build/reports/k6"
+          mkdir -p "$RELATORIOS"
+
+          shopt -s nullglob
+          BIBLIOTECAS=(build/install/*/lib)
+
+          if [ "${#BIBLIOTECAS[@]}" -ne 1 ]; then
+            echo "Não foi possível identificar a distribuição."
+            exit 1
+          fi
+
+          echo "Iniciando aplicação Java..."
+
+          java -cp "${BIBLIOTECAS[0]}/*" \
+            credito.CreditoWebApplication \
+            > "$RELATORIOS/aplicacao.log" 2>&1 &
+
+          APP_PID=$!
+
+          finalizar_aplicacao() {
+            echo "Finalizando aplicação Java..."
+            kill "$APP_PID" 2>/dev/null || true
+            wait "$APP_PID" 2>/dev/null || true
+          }
+
+          trap finalizar_aplicacao EXIT
+
+          # Aguardar disponibilidade da aplicação.
+
+          DISPONIVEL=false
+
+          for tentativa in {1..60}; do
+
+            if ! kill -0 "$APP_PID" 2>/dev/null; then
+              echo "A aplicação foi encerrada inesperadamente."
+              cat "$RELATORIOS/aplicacao.log"
+              exit 1
+            fi
+
+            if curl --fail --silent --max-time 2 \
+              "$BASE_URL/health" \
+              > "$RELATORIOS/health.json"; then
+
+              DISPONIVEL=true
+              break
+            fi
+
+            sleep 1
+          done
+
+          if [ "$DISPONIVEL" != "true" ]; then
+            echo "Aplicação indisponível."
+            cat "$RELATORIOS/aplicacao.log"
+            exit 1
+          fi
+
+          echo "Aplicação disponível:"
+          cat "$RELATORIOS/health.json"
+
+          # Definir os cenários selecionados.
+
+          case "$CENARIO" in
+            smoke|load|stress|spike|soak)
+              CENARIOS=("$CENARIO")
+              ;;
+            all)
+              CENARIOS=(smoke load stress spike soak)
+              ;;
+            *)
+              echo "Cenário inválido."
+              exit 1
+              ;;
+          esac
+
+          STATUS_FINAL=0
+
+          printf "Cenario,ExitCode,Status\n" \
+            > "$RELATORIOS/resultado-execucao.csv"
+
+          # Executar os cenários sequencialmente.
+
+          for CENARIO_ATUAL in "${CENARIOS[@]}"; do
+
+            echo "======================================"
+            echo "Executando cenário: $CENARIO_ATUAL"
+            echo "======================================"
+
+            export K6_WEB_DASHBOARD_EXPORT="$RELATORIOS/$CENARIO_ATUAL.html"
+
+            if k6 run \
+              --summary-export="$RELATORIOS/$CENARIO_ATUAL.json" \
+              "performance/k6/scenarios/$CENARIO_ATUAL.js" \
+              2>&1 | tee "$RELATORIOS/$CENARIO_ATUAL.txt"; then
+
+              CODIGO=0
+              RESULTADO="PASSED"
+
+            else
+
+              CODIGO=$?
+              RESULTADO="FAILED"
+              STATUS_FINAL=1
+
+            fi
+
+            printf "%s,%s,%s\n" \
+              "$CENARIO_ATUAL" \
+              "$CODIGO" \
+              "$RESULTADO" \
+              >> "$RELATORIOS/resultado-execucao.csv"
+
+          done
+
+          # Conferir disponibilidade após os testes.
+
+          if ! curl --fail --silent --max-time 5 \
+            "$BASE_URL/health" \
+            > "$RELATORIOS/health-final.json"; then
+
+            echo "Aplicação indisponível após os testes."
+            STATUS_FINAL=1
+
+          fi
+
+          echo "Resultado consolidado:"
+          cat "$RELATORIOS/resultado-execucao.csv"
+
+          exit "$STATUS_FINAL"
+
+      # ==================================================
+      # PUBLICACAO DOS ARTEFATOS
+      # ==================================================
+
+      - name: Publicar relatórios de performance
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: relatorios-performance-k6
+          path: build/reports/k6/
+          if-no-files-found: warn
+          retention-days: 14
