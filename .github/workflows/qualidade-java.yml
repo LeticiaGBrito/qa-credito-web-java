@@ -2,7 +2,9 @@ name: Qualidade de Software - Java
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - validation/ci-negative
 
   pull_request:
     branches: [main]
