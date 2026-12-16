@@ -15,25 +15,27 @@
     <link
             rel="stylesheet"
             href="https://unpkg.com/swagger-ui-dist@5.32.0/swagger-ui.css"
+            integrity="sha384-3nuX7df3EaAoiqLBeyS1Ola0Gpg9ryJKVtarubwfnA1cOH8AWHUdbPSIvEqPZ9VH"
+            crossorigin="anonymous"
     >
 
     <style>
         body {
-          margin: 0;
-          background: #fafafa;
+            margin: 0;
+            background: #fafafa;
         }
 
         .aviso {
-          padding: 14px 20px;
-          background: #e2f2ef;
-          color: #123047;
-          font-family: Arial, sans-serif;
-          font-size: 14px;
-          line-height: 1.6;
+            padding: 14px 20px;
+            background: #e2f2ef;
+            color: #123047;
+            font-family: Arial, sans-serif;
+            font-size: 14px;
+            line-height: 1.6;
         }
 
         .aviso a {
-          color: #123047;
+            color: #123047;
         }
     </style>
 </head>
@@ -55,28 +57,29 @@
 
 <script
         src="https://unpkg.com/swagger-ui-dist@5.32.0/swagger-ui-bundle.js"
+        integrity="sha384-7xcoc6ZKDFF7Ek627QTC3Bg/K+5Y36NJ8MWAE43D2m6+3Sh9XO3tdsfHhrS8gNIQ"
         crossorigin="anonymous"
 ></script>
 
 <script>
     window.onload = function () {
-      if (typeof SwaggerUIBundle === "undefined") {
-        document.getElementById("swagger-ui").textContent =
-          "Não foi possível carregar o Swagger UI. "
-          + "Verifique sua conexão com a internet.";
-        return;
-      }
+        if (typeof SwaggerUIBundle === "undefined") {
+            document.getElementById("swagger-ui").textContent =
+                "Não foi possível carregar o Swagger UI. "
+                + "Verifique sua conexão com a internet.";
+            return;
+        }
 
-      window.ui = SwaggerUIBundle({
-        url: "/openapi.json",
-        dom_id: "#swagger-ui",
-        deepLinking: true,
-        displayRequestDuration: true,
-        validatorUrl: null,
-        persistAuthorization: false,
-        presets: [SwaggerUIBundle.presets.apis],
-        layout: "BaseLayout"
-      });
+        window.ui = SwaggerUIBundle({
+            url: "/openapi.json",
+            dom_id: "#swagger-ui",
+            deepLinking: true,
+            displayRequestDuration: true,
+            validatorUrl: null,
+            persistAuthorization: false,
+            presets: [SwaggerUIBundle.presets.apis],
+            layout: "BaseLayout"
+        });
     };
 </script>
 </body>

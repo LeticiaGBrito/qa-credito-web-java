@@ -1,0 +1,153 @@
+name: Qualidade de Software - Java
+
+on:
+  push:
+    branches: [main]
+
+  pull_request:
+    branches: [main]
+
+  workflow_dispatch:
+    inputs:
+      paralelo:
+        description: "Executar os testes em modo paralelo"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    name: Testes automatizados e qualidade - Java 17
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    env:
+      HEADLESS: "true"
+      PARALELO: ${{ inputs.paralelo && 'true' || 'false' }}
+
+    steps:
+
+      # ==================================================
+      # PREPARACAO DO AMBIENTE
+      # ==================================================
+
+      - name: Baixar o código do repositório
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Validar integridade do Gradle Wrapper
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+
+      - name: Configurar Java 17 e cache Gradle
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Conferir ambiente de execução
+        run: |
+          echo "Sistema operacional:"
+          cat /etc/os-release
+
+          echo "Versão do Java:"
+          java -version
+
+          echo "Versão do compilador Java:"
+          javac -version
+
+          echo "Versão do Chrome:"
+          google-chrome --version
+
+          echo "Versão do Git:"
+          git --version
+
+          echo "Modo Headless: $HEADLESS"
+          echo "Execução paralela: $PARALELO"
+
+      - name: Permitir execução do Gradle Wrapper
+        run: chmod +x gradlew
+
+      - name: Conferir versão do Gradle
+        run: ./gradlew --version
+
+      # ==================================================
+      # TESTES AUTOMATIZADOS E COBERTURA
+      # ==================================================
+
+      - name: Executar testes e verificar cobertura JaCoCo
+        id: verificacao
+        run: ./gradlew --no-daemon --console=plain clean check "-Pparalelo=$PARALELO"
+
+      # ==================================================
+      # ALLURE REPORT
+      # ==================================================
+
+      - name: Gerar Allure Report
+        if: ${{ !cancelled() && hashFiles('build/allure-results/*-result.json') != '' }}
+        run: ./gradlew --no-daemon --console=plain allureReport --clean -x test
+
+      # ==================================================
+      # PUBLICACAO DOS ARTEFATOS
+      # ==================================================
+
+      - name: Publicar relatórios JUnit
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: relatorios-junit
+          path: |
+            build/reports/tests/test/
+            build/test-results/test/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Publicar relatórios JaCoCo
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: relatorios-jacoco
+          path: build/reports/jacoco/test/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Publicar Allure Results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: allure-results
+          path: build/allure-results/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Publicar Allure Report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: allure-report
+          path: build/reports/allure-report/allureReport/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Publicar evidências de falhas
+        if: ${{ !cancelled() && hashFiles('build/evidencias/screenshots/**') != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: evidencias-falhas
+          path: build/evidencias/screenshots/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Publicar relatório de problemas Gradle
+        if: ${{ !cancelled() && hashFiles('build/reports/problems/**') != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: problemas-gradle
+          path: build/reports/problems/
+          if-no-files-found: warn
+          retention-days: 14

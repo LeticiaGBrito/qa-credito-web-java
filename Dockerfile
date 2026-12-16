@@ -20,9 +20,20 @@ COPY --from=build /projeto/build/install/ /opt/aplicacoes/
 RUN mkdir -p /app/distribuicao \
     && cp -a /opt/aplicacoes/*/. /app/distribuicao/
 
+# Cria um usuário e grupo sem privilégios administrativos.
+RUN groupadd --gid 10001 qaapp \
+    && useradd --uid 10001 \
+        --gid 10001 \
+        --create-home \
+        --shell /usr/sbin/nologin \
+        qaapp
+
 ENV HOST=0.0.0.0
 ENV PORT=8080
 
 EXPOSE 8080
+
+# Executa a aplicação com um usuário não root.
+USER 10001:10001
 
 CMD ["java", "-cp", "/app/distribuicao/lib/*", "credito.CreditoWebApplication"]

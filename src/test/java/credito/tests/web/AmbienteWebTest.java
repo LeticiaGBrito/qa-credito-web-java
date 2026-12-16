@@ -1,14 +1,14 @@
-package credito;
+package credito.tests.web;
+
+import credito.factory.DriverFactory;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.chrome.ChromeDriver;
-import org.openqa.selenium.chrome.ChromeOptions;
 
 import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.Base64;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -18,28 +18,12 @@ class AmbienteWebTest {
     @Test
     @DisplayName("Deve abrir o Chrome e validar uma página de teste")
     void deveValidarAmbienteWeb() {
-        ChromeOptions opcoes = new ChromeOptions();
 
-        boolean headless = Boolean.parseBoolean(
-                System.getenv().getOrDefault("HEADLESS", "false")
-        );
-
-        if (headless) {
-            opcoes.addArguments(
-                    "--headless=new",
-                    "--window-size=1440,1000"
-            );
-        }
-
-        WebDriver navegador = new ChromeDriver(opcoes);
+        WebDriver navegador = DriverFactory.criarDriver();
 
         try {
-            navegador.manage().timeouts()
-                    .pageLoadTimeout(Duration.ofSeconds(30));
 
-            if (!headless) {
-                navegador.manage().window().maximize();
-            }
+            DriverFactory.configurarDriver(navegador);
 
             String html = """
                     <!DOCTYPE html>
@@ -69,6 +53,7 @@ class AmbienteWebTest {
                     "Ambiente Selenium funcionando",
                     navegador.findElement(By.id("titulo")).getText()
             );
+
         } finally {
             navegador.quit();
         }

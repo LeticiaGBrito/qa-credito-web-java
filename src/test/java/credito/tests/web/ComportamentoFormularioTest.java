@@ -1,4 +1,5 @@
-package credito;
+
+package credito.tests.web;
 
 import credito.support.BaseWebTest;
 
@@ -88,6 +89,16 @@ class ComportamentoFormularioTest extends BaseWebTest {
                 creditoPage.resultadoEstaVisivel(),
                 "O resultado deve ficar oculto após a limpeza."
         );
+
+        // TEMPORÁRIO: validar evidência em execução paralela.
+        //org.junit.jupiter.api.Assertions.fail(
+             //   "Falha proposital JUnit - Execucao paralela"
+        //);
+
+        // TEMPORÁRIO: remover após validar a evidência no Allure.
+        //org.junit.jupiter.api.Assertions.fail(
+            //    "Falha proposital para validar evidência no Allure Report"
+       // );
     }
 
     @Test

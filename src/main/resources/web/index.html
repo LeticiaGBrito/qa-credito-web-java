@@ -352,7 +352,7 @@
           tabindex="-1"
           hidden
         >
-          <h2 id="resultado-titulo"></h2>
+          <h2 id="resultado-titulo">Resultado da análise</h2>
           <p id="resultado-mensagem"></p>
           <ul id="resultado-motivos" hidden></ul>
         </section>
@@ -422,7 +422,7 @@
       resultado.hidden = true;
       resultado.className = "resultado";
       resultado.removeAttribute("data-status");
-      titulo.textContent = "";
+      titulo.textContent = "Resultado da análise";
       mensagem.textContent = "";
       motivos.replaceChildren();
       motivos.hidden = true;

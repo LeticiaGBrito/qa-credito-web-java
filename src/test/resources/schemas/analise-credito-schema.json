@@ -1,0 +1,53 @@
+{
+  "$schema": "http://json-schema.org/draft-04/schema#",
+  "title": "Contrato de resposta da analise de credito",
+  "type": "object",
+  "required": [
+    "status",
+    "motivos"
+  ],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": [
+        "APROVADO",
+        "REPROVADO"
+      ]
+    },
+    "motivos": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "status": {
+          "enum": [
+            "APROVADO"
+          ]
+        },
+        "motivos": {
+          "maxItems": 0
+        }
+      }
+    },
+    {
+      "properties": {
+        "status": {
+          "enum": [
+            "REPROVADO"
+          ]
+        },
+        "motivos": {
+          "minItems": 1
+        }
+      }
+    }
+  ],
+  "additionalProperties": false
+}

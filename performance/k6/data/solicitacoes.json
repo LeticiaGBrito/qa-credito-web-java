@@ -1,0 +1,97 @@
+
+[
+  {
+    "id": "PERF01",
+    "descricao": "Solicitacao aprovada",
+    "payload": {
+      "idade": 30,
+      "rendaMensal": 5000.00,
+      "valorSolicitado": 15000.00
+    },
+    "esperado": {
+      "statusHttp": 200,
+      "status": "APROVADO",
+      "motivos": []
+    }
+  },
+  {
+    "id": "PERF02",
+    "descricao": "Solicitacao aprovada nos limites permitidos",
+    "payload": {
+      "idade": 18,
+      "rendaMensal": 2000.00,
+      "valorSolicitado": 10000.00
+    },
+    "esperado": {
+      "statusHttp": 200,
+      "status": "APROVADO",
+      "motivos": []
+    }
+  },
+  {
+    "id": "PERF03",
+    "descricao": "Solicitacao reprovada por idade",
+    "payload": {
+      "idade": 17,
+      "rendaMensal": 5000.00,
+      "valorSolicitado": 10000.00
+    },
+    "esperado": {
+      "statusHttp": 200,
+      "status": "REPROVADO",
+      "motivos": [
+        "Solicitante deve ter pelo menos 18 anos."
+      ]
+    }
+  },
+  {
+    "id": "PERF04",
+    "descricao": "Solicitacao reprovada por renda",
+    "payload": {
+      "idade": 30,
+      "rendaMensal": 1999.99,
+      "valorSolicitado": 5000.00
+    },
+    "esperado": {
+      "statusHttp": 200,
+      "status": "REPROVADO",
+      "motivos": [
+        "Renda mensal inferior a R$ 2.000,00."
+      ]
+    }
+  },
+  {
+    "id": "PERF05",
+    "descricao": "Solicitacao reprovada por valor solicitado",
+    "payload": {
+      "idade": 30,
+      "rendaMensal": 2000.00,
+      "valorSolicitado": 10000.01
+    },
+    "esperado": {
+      "statusHttp": 200,
+      "status": "REPROVADO",
+      "motivos": [
+        "Valor solicitado superior a cinco vezes a renda mensal."
+      ]
+    }
+  },
+  {
+    "id": "PERF06",
+    "descricao": "Solicitacao reprovada por multiplas regras",
+    "payload": {
+      "idade": 17,
+      "rendaMensal": 1000.00,
+      "valorSolicitado": 10000.00
+    },
+    "esperado": {
+      "statusHttp": 200,
+      "status": "REPROVADO",
+      "motivos": [
+        "Solicitante deve ter pelo menos 18 anos.",
+        "Renda mensal inferior a R$ 2.000,00.",
+        "Valor solicitado superior a cinco vezes a renda mensal."
+      ]
+    }
+  }
+]
